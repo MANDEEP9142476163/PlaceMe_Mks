@@ -4,6 +4,7 @@ import com.c2c.placeme.dto.Dtos.ApplicationDto;
 import com.c2c.placeme.dto.Dtos.ApplyRequest;
 import com.c2c.placeme.model.User;
 import com.c2c.placeme.service.ApplicationService;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -19,7 +20,7 @@ public class ApplicationController {
 
     @PostMapping
     @PreAuthorize("hasRole('STUDENT')")
-    public ApplicationDto apply(@AuthenticationPrincipal User me, @RequestBody ApplyRequest r) {
+    public ApplicationDto apply(@AuthenticationPrincipal User me, @Valid @RequestBody ApplyRequest r) {
         return ApplicationDto.from(apps.apply(me, r.jobId()));
     }
 

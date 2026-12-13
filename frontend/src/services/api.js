@@ -8,6 +8,20 @@ api.interceptors.request.use((cfg) => {
   return cfg;
 });
 
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    const url = err.config?.url || '';
+    if (err.response?.status === 401 && !url.startsWith('/auth/')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('fullName');
+      localStorage.removeItem('role');
+      window.dispatchEvent(new Event('auth-changed'));
+    }
+    return Promise.reject(err);
+  }
+);
+
 export default api;
 
 export const auth = {
