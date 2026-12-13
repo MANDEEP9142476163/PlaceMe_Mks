@@ -1,14 +1,32 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 export default function NavBar() {
   const nav = useNavigate();
-  const name = localStorage.getItem('fullName');
-  const role = localStorage.getItem('role');
+  useLocation(); // Re-render navbar on route transitions (e.g., login/signup/logout)
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const sync = () => setTick(t => t + 1);
+    window.addEventListener('auth-changed', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('auth-changed', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  const token = localStorage.getItem('token');
+  const name = token ? localStorage.getItem('fullName') : null;
+  const role = token ? localStorage.getItem('role') : null;
   const isStudent = role === 'STUDENT';
   const isRecruiter = role === 'RECRUITER' || role === 'ADMIN';
 
   const logout = () => {
-    localStorage.clear();
+    localStorage.removeItem('token');
+    localStorage.removeItem('fullName');
+    localStorage.removeItem('role');
+    window.dispatchEvent(new Event('auth-changed'));
     nav('/login');
   };
 

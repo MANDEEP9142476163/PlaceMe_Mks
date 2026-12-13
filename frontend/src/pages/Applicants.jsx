@@ -7,13 +7,31 @@ export default function Applicants() {
   const [job, setJob] = useState(null);
   const [list, setList] = useState([]);
   const [err, setErr] = useState(null);
+  const token = localStorage.getItem('token');
+  const role = localStorage.getItem('role');
+  const allowed = Boolean(token && (role === 'RECRUITER' || role === 'ADMIN'));
 
   useEffect(() => {
+    if (!allowed) return;
     jobsApi.get(jobId).then(setJob).catch(() => {});
     applications.forJob(jobId)
       .then(setList)
       .catch(e => setErr(e.response?.data?.error || 'Could not load applicants'));
-  }, [jobId]);
+  }, [jobId, allowed]);
+
+  if (!allowed) {
+    return (
+      <div className="container">
+        <p><Link to="/jobs">← Back to jobs</Link></p>
+        <div className="card">
+          <h2>Applicants</h2>
+          <p className="muted">
+            You must be signed in as a Recruiter or Admin to view applicants. <Link to="/login">Login</Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container">

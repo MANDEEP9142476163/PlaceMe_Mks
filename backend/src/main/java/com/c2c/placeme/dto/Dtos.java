@@ -3,17 +3,22 @@ package com.c2c.placeme.dto;
 import com.c2c.placeme.model.Application;
 import com.c2c.placeme.model.Job;
 import com.c2c.placeme.model.User;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 
 public class Dtos {
 
     public record SignupRequest(
-            @NotBlank String fullName,
+            @NotBlank @Size(max = 120) String fullName,
             @Email @NotBlank String email,
-            @NotBlank String password,
+            @NotBlank @Size(min = 6, max = 100, message = "Password must be at least 6 characters") String password,
             User.Role role) {}
 
     public record LoginRequest(@Email @NotBlank String email, @NotBlank String password) {}
@@ -23,12 +28,12 @@ public class Dtos {
     public record JobRequest(
             @NotBlank String title,
             @NotBlank String company,
-            String description,
+            @Size(max = 2000) String description,
             String skills,
-            Double minCgpa,
-            Integer ctcLakhs) {}
+            @DecimalMin("0.0") @DecimalMax("10.0") Double minCgpa,
+            @Min(0) Integer ctcLakhs) {}
 
-    public record ApplyRequest(Long jobId) {}
+    public record ApplyRequest(@NotNull(message = "jobId is required") Long jobId) {}
 
     public record StudentSummary(Long id, String fullName, String email, User.Role role) {
         public static StudentSummary from(User u) {

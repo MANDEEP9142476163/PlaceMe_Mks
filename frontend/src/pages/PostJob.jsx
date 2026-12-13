@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { jobs } from '../services/api';
 
 export default function PostJob() {
@@ -10,6 +10,21 @@ export default function PostJob() {
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
+  const token = localStorage.getItem('token');
+  const role = localStorage.getItem('role');
+
+  if (!token || (role !== 'RECRUITER' && role !== 'ADMIN')) {
+    return (
+      <div className="container">
+        <div className="card">
+          <h2>Post a new job</h2>
+          <p className="muted">
+            You must be signed in as a Recruiter or Admin to post jobs. <Link to="/login">Login</Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const change = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -37,8 +52,8 @@ export default function PostJob() {
       <input value={form.company} onChange={change('company')} placeholder="Company" required />
       <input value={form.description} onChange={change('description')} placeholder="Short description" />
       <input value={form.skills} onChange={change('skills')} placeholder="Skills (comma separated)" />
-      <input value={form.minCgpa} onChange={change('minCgpa')} type="number" step="0.1" placeholder="Min CGPA" />
-      <input value={form.ctcLakhs} onChange={change('ctcLakhs')} type="number" placeholder="CTC (lakhs)" />
+      <input value={form.minCgpa} onChange={change('minCgpa')} type="number" step="0.1" min="0" max="10" placeholder="Min CGPA" />
+      <input value={form.ctcLakhs} onChange={change('ctcLakhs')} type="number" min="0" placeholder="CTC (lakhs)" />
       {err && <p style={{ color: 'crimson' }}>{err}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Posting…' : 'Post job'}</button>
     </form>

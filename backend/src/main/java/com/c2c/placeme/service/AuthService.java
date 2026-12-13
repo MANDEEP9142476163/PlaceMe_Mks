@@ -18,13 +18,17 @@ public class AuthService {
     }
 
     public AuthResponse signup(SignupRequest r) {
-        if (users.existsByEmail(r.email()))
+        String email = r.email().trim().toLowerCase();
+        if (users.existsByEmail(email))
             throw new IllegalArgumentException("Email already registered");
+        User.Role role = r.role() == null ? User.Role.STUDENT : r.role();
+        if (role == User.Role.ADMIN)
+            throw new IllegalArgumentException("Admin self-registration is not allowed");
         User u = User.builder()
-                .fullName(r.fullName())
-                .email(r.email())
+                .fullName(r.fullName().trim())
+                .email(email)
                 .passwordHash(encoder.encode(r.password()))
-                .role(r.role() == null ? User.Role.STUDENT : r.role())
+                .role(role)
                 .build();
         users.save(u);
         return new AuthResponse(jwt.issue(u.getEmail(), u.getRole().name()),
@@ -32,7 +36,8 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest r) {
-        User u = users.findByEmail(r.email())
+        String email = r.email().trim().toLowerCase();
+        User u = users.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
         if (!encoder.matches(r.password(), u.getPasswordHash()))
             throw new IllegalArgumentException("Invalid credentials");

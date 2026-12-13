@@ -1,34 +1,61 @@
 services:
   mysql:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: placeme
-      MYSQL_USER: placeme
-      MYSQL_PASSWORD: placeme
-    ports: ["3306:3306"]
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-placeme}
+      MYSQL_USER: ${MYSQL_USER:-placeme}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-placeme}
+    ports: ["${MYSQL_PORT:-3306}:3306"]
     volumes: [mysql_data:/var/lib/mysql]
+    networks: [placeme_net]
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpass"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 5s
       timeout: 5s
       retries: 20
 
   backend:
     build: ./backend
+    restart: unless-stopped
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/placeme?useSSL=false&allowPublicKeyRetrieval=true
-      DB_USER: placeme
-      DB_PASS: placeme
-    ports: ["8080:8080"]
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-placeme}?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: ${MYSQL_USER:-placeme}
+      DB_PASS: ${MYSQL_PASSWORD:-placeme}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-prod-this-is-a-training-secret-key-32bytes-min}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
+    ports: ["${BACKEND_PORT:-8080}:8080"]
+    networks: [placeme_net]
     depends_on:
       mysql:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 25s
+      retries: 10
 
   frontend:
     build: ./frontend
-    ports: ["5173:80"]
-    depends_on: [backend]
+    restart: unless-stopped
+    ports: ["${FRONTEND_PORT:-5173}:80"]
+    networks: [placeme_net]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   mysql_data:
+
+networks:
+  placeme_net:
+    driver: bridge
